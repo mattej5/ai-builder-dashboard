@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Builder Dashboard — Vin Jones</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0d0d0f;
+      --surface: #17181c;
+      --surface2: #1e2026;
+      --border:  #2a2d36;
+      --accent:  #6c63ff;
+      --accent2: #a78bfa;
+      --green:   #34d399;
+      --yellow:  #fbbf24;
+      --red:     #f87171;
+      --blue:    #60a5fa;
+      --text:    #e8e9ed;
+      --muted:   #6b7280;
+      --label:   #9ca3af;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ─────────────────────────────── */
+    .header {
+      background: linear-gradient(135deg, #1a1040 0%, #0f1520 50%, #0d0d0f 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 32px 40px 28px;
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .header-left {}
+    .header-meta {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .header h1 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .header h1 span { color: var(--accent2); }
+    .goal-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(108,99,255,0.15);
+      border: 1px solid rgba(108,99,255,0.3);
+      border-radius: 100px;
+      padding: 5px 14px;
+      font-size: 12px;
+      color: var(--accent2);
+      margin-top: 10px;
+    }
+    .header-stats {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+    }
+    .stat-chip {
+      text-align: center;
+    }
+    .stat-chip .val {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+    .stat-chip .lbl {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* ── BOARD ──────────────────────────────── */
+    .board-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 32px 40px 48px;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* ── COLUMN ─────────────────────────────── */
+    .col {
+      border-radius: 14px;
+      padding: 16px;
+      min-height: 200px;
+    }
+    .col-suggested { background: rgba(107,114,128,0.07); border: 1px solid rgba(107,114,128,0.15); }
+    .col-to-build  { background: rgba(108,99,255,0.06);  border: 1px solid rgba(108,99,255,0.18); }
+    .col-in-progress { background: rgba(251,191,36,0.05); border: 1px solid rgba(251,191,36,0.2); }
+    .col-done      { background: rgba(52,211,153,0.05);  border: 1px solid rgba(52,211,153,0.2); }
+
+    .col.drag-over { outline: 2px dashed var(--accent2); outline-offset: -2px; }
+
+    .col-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .col-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .col-suggested  .col-title { color: var(--muted); }
+    .col-to-build   .col-title { color: var(--accent2); }
+    .col-in-progress .col-title { color: var(--yellow); }
+    .col-done       .col-title { color: var(--green); }
+
+    .col-count {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 100px;
+    }
+    .col-suggested  .col-count { background: rgba(107,114,128,0.15); color: var(--muted); }
+    .col-to-build   .col-count { background: rgba(108,99,255,0.15);  color: var(--accent2); }
+    .col-in-progress .col-count { background: rgba(251,191,36,0.15); color: var(--yellow); }
+    .col-done       .col-count { background: rgba(52,211,153,0.15);  color: var(--green); }
+
+    .cards { display: flex; flex-direction: column; gap: 10px; min-height: 40px; }
+
+    /* ── CARD ───────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      cursor: grab;
+      user-select: none;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+      position: relative;
+    }
+    .card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+      border-color: rgba(108,99,255,0.35);
+    }
+    .card.dragging {
+      opacity: 0.4;
+      transform: scale(0.97);
+      cursor: grabbing;
+    }
+    .card.drag-placeholder {
+      background: rgba(108,99,255,0.08);
+      border: 1px dashed rgba(108,99,255,0.3);
+      border-radius: 10px;
+      height: 80px;
+    }
+
+    /* Suggested column cards are greyed */
+    .col-suggested .card {
+      opacity: 0.6;
+      border-color: rgba(107,114,128,0.2);
+    }
+    .col-suggested .card:hover { opacity: 0.8; }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .card-name {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--text);
+      flex: 1;
+    }
+    .priority-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+    .priority-high   { background: var(--red); box-shadow: 0 0 6px rgba(248,113,113,0.5); }
+    .priority-medium { background: var(--yellow); box-shadow: 0 0 6px rgba(251,191,36,0.4); }
+    .priority-low    { background: var(--muted); }
+
+    .card-desc {
+      font-size: 12px;
+      color: var(--label);
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 100px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .pill-high   { background: rgba(248,113,113,0.15); color: var(--red);    border: 1px solid rgba(248,113,113,0.25); }
+    .pill-medium { background: rgba(251,191,36,0.15);  color: var(--yellow); border: 1px solid rgba(251,191,36,0.25); }
+    .pill-low    { background: rgba(107,114,128,0.12); color: var(--muted);  border: 1px solid rgba(107,114,128,0.2); }
+    .pill-effort { background: rgba(108,99,255,0.12);  color: var(--accent2); border: 1px solid rgba(108,99,255,0.2); }
+    .pill-hours  { background: rgba(52,211,153,0.1);   color: var(--green);  border: 1px solid rgba(52,211,153,0.2); }
+
+    .drag-handle {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      color: var(--border);
+      font-size: 13px;
+      cursor: grab;
+      transition: color 0.15s;
+    }
+    .card:hover .drag-handle { color: var(--muted); }
+
+    /* ── EMPTY STATE ────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      font-size: 12px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+
+    /* ── IDEA WIDGET ─────────────────────────── */
+    .idea-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 40px 56px;
+    }
+    .idea-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 36px;
+    }
+    .idea-box h2 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-bottom: 6px;
+    }
+    .idea-intro {
+      font-size: 13px;
+      color: var(--label);
+      margin-bottom: 28px;
+    }
+    .idea-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .idea-field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+    .idea-field textarea,
+    .idea-field input[type="text"] {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.55;
+      padding: 10px 13px;
+      resize: vertical;
+      transition: border-color 0.15s;
+      outline: none;
+    }
+    .idea-field textarea { min-height: 70px; }
+    .idea-field textarea:focus,
+    .idea-field input[type="text"]:focus {
+      border-color: rgba(108,99,255,0.5);
+    }
+    .idea-footer {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 24px;
+    }
+    .idea-submit {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 22px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .idea-submit:hover { opacity: 0.88; }
+    .idea-submit:active { transform: scale(0.97); }
+    .idea-submit:disabled { opacity: 0.45; cursor: default; }
+    .idea-success {
+      font-size: 13px;
+      color: var(--green);
+      display: none;
+      align-items: center;
+      gap: 7px;
+    }
+    .idea-success.show { display: flex; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    /* ── FOOTER ──────────────────────────────── */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 16px 40px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* ── RESPONSIVE ──────────────────────────── */
+    @media (max-width: 900px) {
+      .board { grid-template-columns: 1fr 1fr; }
+      .header-stats { display: none; }
+    }
+    @media (max-width: 560px) {
+      .board { grid-template-columns: 1fr; }
+      .board-wrap { padding: 20px 16px 40px; }
+      .header { padding: 24px 16px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-inner">
+    <div class="header-left">
+      <div class="header-meta">AI Builder &nbsp;·&nbsp; Automation Portfolio &nbsp;·&nbsp; April 20, 2026</div>
+      <h1>Vin <span>Jones</span></h1>
+      <div class="goal-pill">
+        🎯 &nbsp;Scale AI Builder into a repeatable, revenue-generating program
+      </div>
+    </div>
+    <div class="header-stats" id="headerStats">
+      <!-- filled by JS -->
+    </div>
+  </div>
+</div>
+
+<!-- BOARD -->
+<div class="board-wrap">
+  <div class="board" id="board">
+
+    <div class="col col-suggested" data-col="suggested">
+      <div class="col-header">
+        <span class="col-title">Suggested</span>
+        <span class="col-count" id="count-suggested">0</span>
+      </div>
+      <div class="cards" id="cards-suggested"></div>
+    </div>
+
+    <div class="col col-to-build" data-col="to-build">
+      <div class="col-header">
+        <span class="col-title">To Build</span>
+        <span class="col-count" id="count-to-build">0</span>
+      </div>
+      <div class="cards" id="cards-to-build"></div>
+    </div>
+
+    <div class="col col-in-progress" data-col="in-progress">
+      <div class="col-header">
+        <span class="col-title">In Progress</span>
+        <span class="col-count" id="count-in-progress">0</span>
+      </div>
+      <div class="cards" id="cards-in-progress"></div>
+    </div>
+
+    <div class="col col-done" data-col="done">
+      <div class="col-header">
+        <span class="col-title">Done</span>
+        <span class="col-count" id="count-done">0</span>
+      </div>
+      <div class="cards" id="cards-done"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- IDEA WIDGET -->
+<div class="idea-wrap">
+  <div class="idea-box">
+    <h2>Got an automation idea?</h2>
+    <p class="idea-intro">I'm collecting automation ideas. Add yours.</p>
+    <form class="idea-fields" id="ideaForm">
+      <div class="idea-field">
+        <label>What is one automation I should build to be more effective at my job? Assume I can automate anything.</label>
+        <textarea id="q1" rows="2" required></textarea>
+      </div>
+      <div class="idea-field">
+        <label>What makes this worth automating?</label>
+        <textarea id="q2" rows="2"></textarea>
+      </div>
+      <div class="idea-field">
+        <label>How would it work? What triggers it, what happens, what's the output?</label>
+        <textarea id="q3" rows="3"></textarea>
+      </div>
+      <div class="idea-field">
+        <label>Your name (optional)</label>
+        <input type="text" id="q4" />
+      </div>
+      <div class="idea-footer">
+        <button type="submit" class="idea-submit" id="ideaBtn">Submit idea</button>
+        <div class="idea-success" id="ideaSuccess">
+          <span>✦</span> Got it. Added to the idea bank.
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  AI Builder Automation Portfolio — April 20, 2026 &nbsp;|&nbsp; Built in L2
+</div>
+
+<script>
+  // ── STATE ─────────────────────────────────────────────────────────────────
+  let cards = [];
+
+  async function loadFromNotion() {
+    const res = await fetch('/api/roadmap');
+    cards = await res.json();
+    renderAll();
+  }
+
+  async function patchStatus(id, col) {
+    await fetch('/api/roadmap', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, col }),
+    });
+  }
+
+  // ── RENDER ────────────────────────────────────────────────────────────────
+  const COLS = ['suggested', 'to-build', 'in-progress', 'done'];
+
+  function priorityPill(p) {
+    const labels = { high: 'High', medium: 'Medium', low: 'Low' };
+    return `<span class="pill pill-${p}">${labels[p] ?? p}</span>`;
+  }
+
+  function renderCard(card) {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.draggable = true;
+    el.dataset.id = card.id;
+    el.innerHTML = `
+      <span class="drag-handle">⠿</span>
+      <div class="card-top">
+        <div class="card-name">${card.name}</div>
+        <div class="priority-dot priority-${card.priority}"></div>
+      </div>
+      <div class="card-desc">${card.desc}</div>
+      <div class="card-footer">
+        ${priorityPill(card.priority)}
+      </div>
+    `;
+    attachDragListeners(el);
+    return el;
+  }
+
+  function renderAll() {
+    COLS.forEach(col => {
+      const container = document.getElementById(`cards-${col}`);
+      container.innerHTML = '';
+      const colCards = cards.filter(c => c.col === col);
+      if (colCards.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'Drop cards here';
+        container.appendChild(empty);
+      } else {
+        colCards.forEach(c => container.appendChild(renderCard(c)));
+      }
+      document.getElementById(`count-${col}`).textContent = colCards.length;
+    });
+    renderStats();
+  }
+
+  function renderStats() {
+    const done = cards.filter(c => c.col === 'done').length;
+    const inprog = cards.filter(c => c.col === 'in-progress').length;
+    const total = cards.length;
+    document.getElementById('headerStats').innerHTML = `
+      <div class="stat-chip">
+        <div class="val" style="color:var(--green)">${done}</div>
+        <div class="lbl">Done</div>
+      </div>
+      <div class="stat-chip">
+        <div class="val" style="color:var(--yellow)">${inprog}</div>
+        <div class="lbl">In Progress</div>
+      </div>
+      <div class="stat-chip">
+        <div class="val" style="color:var(--accent2)">${total}</div>
+        <div class="lbl">Total</div>
+      </div>
+    `;
+  }
+
+  // ── DRAG & DROP ───────────────────────────────────────────────────────────
+  let draggingId = null;
+  let placeholder = null;
+
+  function attachDragListeners(el) {
+    el.addEventListener('dragstart', e => {
+      draggingId = el.dataset.id;
+      el.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    el.addEventListener('dragend', () => {
+      el.classList.remove('dragging');
+      removePlaceholder();
+      draggingId = null;
+    });
+  }
+
+  function removePlaceholder() {
+    if (placeholder && placeholder.parentNode) {
+      placeholder.parentNode.removeChild(placeholder);
+    }
+    placeholder = null;
+  }
+
+  function getInsertIndex(container, clientY) {
+    const children = [...container.querySelectorAll('.card:not(.dragging)')];
+    for (let i = 0; i < children.length; i++) {
+      const rect = children[i].getBoundingClientRect();
+      if (clientY < rect.top + rect.height / 2) return i;
+    }
+    return children.length;
+  }
+
+  COLS.forEach(col => {
+    const container = document.getElementById(`cards-${col}`);
+    const colEl = container.closest('.col');
+
+    colEl.addEventListener('dragover', e => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      colEl.classList.add('drag-over');
+
+      removePlaceholder();
+      placeholder = document.createElement('div');
+      placeholder.className = 'drag-placeholder';
+
+      const idx = getInsertIndex(container, e.clientY);
+      const existing = [...container.querySelectorAll('.card:not(.dragging)')];
+      if (idx >= existing.length) {
+        container.appendChild(placeholder);
+      } else {
+        container.insertBefore(placeholder, existing[idx]);
+      }
+    });
+
+    colEl.addEventListener('dragleave', e => {
+      if (!colEl.contains(e.relatedTarget)) {
+        colEl.classList.remove('drag-over');
+        removePlaceholder();
+      }
+    });
+
+    colEl.addEventListener('drop', e => {
+      e.preventDefault();
+      colEl.classList.remove('drag-over');
+      removePlaceholder();
+
+      if (!draggingId) return;
+      const card = cards.find(c => c.id === draggingId);
+      if (!card || card.col === col) return;
+
+      card.col = col;
+      renderAll();
+      patchStatus(card.id, col);
+    });
+  });
+
+  // ── IDEA FORM ─────────────────────────────────────────────────────────────
+  document.getElementById('ideaForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = document.getElementById('ideaBtn');
+    const success = document.getElementById('ideaSuccess');
+    btn.disabled = true;
+    btn.textContent = 'Submitting…';
+
+    await fetch('/api/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name:        document.getElementById('q1').value.trim(),
+        why:         document.getElementById('q2').value.trim(),
+        how:         document.getElementById('q3').value.trim(),
+        submittedBy: document.getElementById('q4').value.trim(),
+      }),
+    });
+
+    e.target.reset();
+    btn.textContent = 'Submit idea';
+    btn.disabled = false;
+    success.classList.add('show');
+    setTimeout(() => success.classList.remove('show'), 4000);
+    loadFromNotion();
+  });
+
+  // ── INIT ──────────────────────────────────────────────────────────────────
+  loadFromNotion();
+</script>
+</body>
+</html>

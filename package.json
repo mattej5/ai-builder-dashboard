@@ -1,0 +1,11 @@
+{
+  "name": "ai-builder",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@notionhq/client": "^2.2.15",
+    "vercel": "^39.0.0"
+  }
+}
